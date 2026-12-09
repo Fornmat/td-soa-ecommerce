@@ -1,39 +1,14 @@
 package fr.insa.ms.order_service.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-
-@Entity
-@Table(name = "clients")
 public class Client {
 	
-	@Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 	private String lastName;
 	private String firstName;
-	@Column(unique = true)
 	private String email;
 	private String phone;
 	private String address;
 	
-	public Client(Long id, String lastName, String firstName) {
-		this.id = id;
-		this.lastName = lastName;
-		this.firstName = firstName;
-	}
-	public Client(Long id, String lastName, String firstName, String email, String phone, String address) {
-		this.id = id;
-		this.lastName = lastName;
-		this.firstName = firstName;
-		this.email = email;
-		this.phone = phone;
-		this.address = address;
-	}
 	public Client() {
 	
 	}

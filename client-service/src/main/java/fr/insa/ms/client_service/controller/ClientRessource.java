@@ -1,4 +1,4 @@
-package fr.insa.ms.order_service.controller;
+package fr.insa.ms.client_service.controller;
 
 import java.util.List;
 

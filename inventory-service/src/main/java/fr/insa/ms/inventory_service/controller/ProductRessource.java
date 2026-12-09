@@ -2,7 +2,6 @@ package fr.insa.ms.inventory_service.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,16 +20,19 @@ import fr.insa.ms.inventory_service.service.InventoryService;
 @RequestMapping("/products")
 public class ProductRessource {
 
-	@Autowired
-	private InventoryService inventoryService;
-	
-	@GetMapping
-	public List<Product> getClients() {
-		return inventoryService.getAllProducts();
-	}
-	
-	@GetMapping("/{id}")
-	public ResponseEntity<Product> getProduct(@PathVariable int id) {
+    private final InventoryService inventoryService;
+
+    public ProductRessource(InventoryService inventoryService) {
+        this.inventoryService = inventoryService;
+    }
+
+    @GetMapping
+    public List<Product> getAllProducts() {
+        return inventoryService.getAllProducts();
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Product> getProduct(@PathVariable int id) {
         Product product = inventoryService.getProductById(id);
 
         if (product == null) {
@@ -39,13 +41,13 @@ public class ProductRessource {
 
         return ResponseEntity.ok(product);
     }
-	
-	@PostMapping
-	public Product addProduct(@RequestBody Product product) {
+
+    @PostMapping
+    public Product addProduct(@RequestBody Product product) {
         return inventoryService.addProduct(product);
     }
 
-	@DeleteMapping("/{id}")
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable int id) {
         boolean deleted = inventoryService.deleteProduct(id);
 
