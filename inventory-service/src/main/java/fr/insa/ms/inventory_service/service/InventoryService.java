@@ -59,6 +59,7 @@ public class InventoryService {
                 .map(existing -> {
                     existing.setName(updatedProduct.getName());
                     existing.setStock(updatedProduct.getStock());
+                    existing.setPrice(updatedProduct.getPrice());
                     return productRepository.save(existing);
                 })
                 .orElse(null);
@@ -67,8 +68,7 @@ public class InventoryService {
     public List<Order> getPendingOrders() {
         return getAllOrders().stream()
                 .filter(order -> order.getStatus() != null
-                        && (order.getStatus().equalsIgnoreCase("PENDING")
-                        || order.getStatus().equalsIgnoreCase("CREATED")))
+                        && (order.getStatus().equalsIgnoreCase("PENDING")))
                 .toList();
     }
 }

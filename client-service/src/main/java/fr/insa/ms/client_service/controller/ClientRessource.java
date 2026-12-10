@@ -3,6 +3,7 @@ package fr.insa.ms.client_service.controller;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.jaxb.SpringDataJaxb.OrderDto;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,9 +14,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import fr.insa.ms.order_service.model.Client;
-import fr.insa.ms.order_service.model.Order;
-import fr.insa.ms.order_service.service.ClientService;
+import fr.insa.ms.client_service.model.Client;
+import fr.insa.ms.client_service.model.Order;
+import fr.insa.ms.client_service.service.ClientService;
 
 @RestController
 @RequestMapping("/clients")
@@ -69,4 +70,10 @@ public class ClientRessource {
 
         return ResponseEntity.ok(updated);
     }
+
+    @GetMapping("/{id}/orders")
+    public ResponseEntity<List<Order>> getOrdersForClient(@PathVariable Long id) {
+        return ResponseEntity.ok(clientService.getClientOrders(id));
+    }
+    
 }

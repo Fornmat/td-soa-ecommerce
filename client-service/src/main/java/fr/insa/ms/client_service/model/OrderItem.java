@@ -6,6 +6,7 @@ public class OrderItem {
     private Order order;
     private Long productId;
 	private int quantity;
+	private double unitPrice;
 		
 	public OrderItem() {
 		
@@ -43,7 +44,13 @@ public class OrderItem {
 		this.quantity = quantity;
 	}
 
-	
+	public double getUnitPrice() {
+		return unitPrice;
+	}
+
+	public void setUnitPrice(double unitPrice) {
+		this.unitPrice = unitPrice;
+	}
 	
 }
 

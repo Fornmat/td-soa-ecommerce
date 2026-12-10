@@ -15,6 +15,7 @@ public class Product {
 	private Long id;
 	private String name;
 	private int stock;
+	private double price;
 		
 	public Product(Long id, String name, int stock) {
 		this.id = id;
@@ -43,5 +44,11 @@ public class Product {
 	}
 	public void setStock(int stock) {
 		this.stock = stock;
-	}	
+	}
+	public double getPrice() {
+		return price;
+	}
+	public void setPrice(double price) {
+		this.price = price;
+	}
 }

@@ -24,6 +24,7 @@ public class Order {
     private String status;
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     private List<OrderItem> items = new ArrayList<>();
+	private double totalAmount;
 
 	public Order(Long id, Long clientId) {
 		this.id = id;
@@ -70,6 +71,14 @@ public class Order {
 
 	public void setItems(List<OrderItem> items) {
 		this.items = items;
+	}
+
+	public double getTotalAmount() {
+		return totalAmount;
+	}
+
+	public void setTotalAmount(double totalAmount) {
+		this.totalAmount = totalAmount;
 	}
 	
 }

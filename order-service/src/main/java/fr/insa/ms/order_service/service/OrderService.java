@@ -1,7 +1,10 @@
 package fr.insa.ms.order_service.service;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -20,6 +23,9 @@ import fr.insa.ms.order_service.repository.OrderRepository;
 @Service
 @Transactional
 public class OrderService {
+
+    public static final String STATUS_CONFIRMED = "CONFIRMED";
+    public static final String STATUS_PENDING = "PENDING";
 
     private final RestTemplate rest;
     private final OrderRepository orderRepository;
@@ -54,6 +60,57 @@ public class OrderService {
         }
     }
 
+    private Map<Long, Product> fetchAndValidateProducts(List<OrderItem> items) {
+        Map<Long, Product> productsById = new HashMap<>();
+        if (items == null || items.isEmpty()) {
+            return productsById;
+        }
+
+        for (OrderItem item : items) {
+            if (item.getProductId() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "productId is required for each order item");
+            }
+            if (item.getQuantity() <= 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "quantity must be greater than 0");
+            }
+
+            Long productId = item.getProductId();
+            if (!productsById.containsKey(productId)) {
+                Product product = getProductById(productId.intValue());
+                if (product == null) {
+                    throw new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Product not found: " + productId
+                    );
+                }
+                productsById.put(productId, product);
+            }
+        }
+
+        return productsById;
+    }
+
+    private Map<Long, Integer> aggregateQuantitiesByProduct(List<OrderItem> items) {
+        Map<Long, Integer> requestedByProduct = new LinkedHashMap<>();
+        if (items == null) {
+            return requestedByProduct;
+        }
+        for (OrderItem item : items) {
+            requestedByProduct.merge(item.getProductId(), item.getQuantity(), Integer::sum);
+        }
+        return requestedByProduct;
+    }
+
+    private boolean hasSufficientStock(Map<Long, Integer> requestedByProduct, Map<Long, Product> productsById) {
+        for (Map.Entry<Long, Integer> entry : requestedByProduct.entrySet()) {
+            Product product = productsById.get(entry.getKey());
+            if (product.getStock() < entry.getValue()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @Transactional(readOnly = true)
     public List<Order> getAllOrders() {
         return orderRepository.findAll();
@@ -64,22 +121,40 @@ public class OrderService {
         return orderRepository.findById((long) id).orElse(null);
     }
 
+    @Transactional(readOnly = true)
+    public List<Order> getOrdersByClientId(Long clientId) {
+        verifyClientExists(clientId);
+        return orderRepository.findByClientId(clientId);
+    }
+
     public Order addOrder(Order order) {
         verifyClientExists(order.getClientId());
 
-        order.setId(null);
-        if (order.getOrderDate() == null) {
-            order.setOrderDate(LocalDateTime.now());
-        }
-        if (order.getStatus() == null || order.getStatus().isBlank()) {
-            order.setStatus("CREATED");
-        }
+        Map<Long, Product> productsById = fetchAndValidateProducts(order.getItems());
+        Map<Long, Integer> requestedByProduct = aggregateQuantitiesByProduct(order.getItems());
+        boolean stockAvailable = hasSufficientStock(requestedByProduct, productsById);
+
+        String calculatedStatus = stockAvailable ? STATUS_CONFIRMED : STATUS_PENDING;
+
+        double total = 0.0;
         if (order.getItems() != null) {
             for (OrderItem item : order.getItems()) {
+                Product product = productsById.get(item.getProductId());
+                double unitPrice = product != null ? product.getPrice() : 0.0;
+
                 item.setId(null);
                 item.setOrder(order);
+                item.setUnitPrice(unitPrice);
+
+                total += unitPrice * item.getQuantity();
             }
         }
+
+        order.setId(null);
+        order.setOrderDate(LocalDateTime.now());
+        order.setStatus(calculatedStatus);
+        order.setTotalAmount(total);
+
         return orderRepository.save(order);
     }
 
@@ -114,4 +189,32 @@ public class OrderService {
                 })
                 .orElse(null);
     }
+
+    public Order retryStock(Long orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Order not found: " + orderId
+                ));
+
+        String currentStatus = order.getStatus();
+        boolean eligible = STATUS_PENDING.equalsIgnoreCase(currentStatus);
+
+        if (!eligible) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Order " + orderId + " cannot retry stock reservation from status: " + currentStatus
+            );
+        }
+
+        Map<Long, Product> productsById = fetchAndValidateProducts(order.getItems());
+        Map<Long, Integer> requestedByProduct = aggregateQuantitiesByProduct(order.getItems());
+        boolean stockAvailable = hasSufficientStock(requestedByProduct, productsById);
+
+        String nextStatus = stockAvailable ? STATUS_CONFIRMED : STATUS_PENDING;
+
+        order.setStatus(nextStatus);
+        return orderRepository.save(order);
+    }
+
 }

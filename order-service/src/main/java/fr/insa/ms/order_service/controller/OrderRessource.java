@@ -38,7 +38,12 @@ public class OrderRessource {
 
         return ResponseEntity.ok(order);
     }
-	
+
+    @GetMapping("/client/{clientId}")
+    public ResponseEntity<List<Order>> getOrdersByClient(@PathVariable Long clientId) {
+        return ResponseEntity.ok(orderService.getOrdersByClientId(clientId));
+    }
+        
 	@PostMapping
 	public Order addOrder(@RequestBody Order order) {
         return orderService.addOrder(order);
@@ -67,5 +72,10 @@ public class OrderRessource {
         }
 
         return ResponseEntity.ok(updated);
+    }
+
+    @PostMapping("/{id}/retry-stock")
+    public ResponseEntity<Order> retryStock(@PathVariable Long id) {
+        return ResponseEntity.ok(orderService.retryStock(id));
     }
 }
