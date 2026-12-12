@@ -11,6 +11,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -43,6 +46,19 @@ public class OrderService {
             return rest.getForObject(INVENTORY_MS + "/" + id, Product.class);
         } catch (HttpClientErrorException.NotFound ex) {
             return null;
+        } catch (ResourceAccessException ex) {
+            throw new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Order Service is unavailable",
+                ex
+            );
+
+        } catch (HttpServerErrorException ex) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_GATEWAY,
+                "Error returned by Order Service",
+                ex
+            );
         }
     }
 
@@ -57,6 +73,12 @@ public class OrderService {
             }
         } catch (HttpClientErrorException.NotFound ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found: " + clientId);
+        } catch (RestClientException ex) {
+            throw new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Client Service is unavailable",
+                ex
+            );
         }
     }
 
@@ -118,7 +140,11 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public Order getOrderById(int id) {
-        return orderRepository.findById((long) id).orElse(null);
+        return orderRepository.findById((long) id)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Order not found: " + id
+            ));
     }
 
     @Transactional(readOnly = true)

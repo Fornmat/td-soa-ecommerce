@@ -37,7 +37,11 @@ public class ClientService {
 
     @Transactional(readOnly = true)
     public Client getClientById(Long id) {
-        return clientRepository.findById(id).orElse(null);
+        return clientRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Client not found: " + id
+            ));
     }
 
     public Client addClient(Client client) {
